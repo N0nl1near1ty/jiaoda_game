@@ -64,6 +64,7 @@ html,body{width:100%;height:100%;overflow:hidden;font-family:'PingFang SC','Micr
 .rstat-fill{height:100%;border-radius:4px}
 .rstat-val{font-size:12px;color:#fff;min-width:26px}
 .rtags{margin:10px 0 16px}
+.rcard .btn-main,.rcard .btn-sub{display:block;margin:8px auto 0}
 .rtag{display:inline-block;background:rgba(255,213,79,.15);border:1px solid rgba(255,213,79,.3);color:#FFE082;padding:3px 10px;border-radius:12px;font-size:12px;margin:3px}
 .hidden{display:none!important}
 /* 介绍页 */
@@ -95,6 +96,15 @@ html,body{width:100%;height:100%;overflow:hidden;font-family:'PingFang SC','Micr
 .role-k{color:rgba(255,255,255,.62);flex:0 0 auto}
 .role-v{color:#fff;font-weight:600;text-align:right;word-break:break-word}
 .credits-screen .btn-sub{flex:0 0 auto;margin-top:4px;margin-bottom:calc(var(--sb) + 8px)}
+/* 彩蛋 */
+#start-title,#credits-img{cursor:pointer;-webkit-tap-highlight-color:transparent}
+#start-title.tap,.creator-tap{animation:easterTap .18s ease}
+@keyframes easterTap{50%{transform:scale(.93)}}
+#creator-bubble{position:absolute;z-index:300;max-width:190px;background:rgba(8,4,20,.94);border:1px solid rgba(255,213,79,.45);border-radius:14px;padding:10px 13px;color:#fff;font-size:13.5px;line-height:1.5;box-shadow:0 6px 24px rgba(0,0,0,.5);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);opacity:0;pointer-events:none;transform:translateY(6px) scale(.96);transition:opacity .25s,transform .25s}
+#creator-bubble.show{opacity:1;pointer-events:auto;transform:translateY(0) scale(1)}
+#creator-bubble::after{content:'';position:absolute;left:-7px;top:14px;width:12px;height:12px;background:rgba(8,4,20,.94);border-left:1px solid rgba(255,213,79,.45);border-bottom:1px solid rgba(255,213,79,.45);transform:rotate(45deg)}
+#easter-dialog{position:absolute;z-index:300;left:50%;bottom:calc(var(--sb) + 46px);transform:translateX(-50%) translateY(12px);width:calc(100% - 40px);max-width:340px;background:rgba(8,4,20,.92);border:1px solid rgba(255,213,79,.38);border-radius:16px;padding:14px 18px;color:#f2f2f2;font-size:15px;line-height:1.6;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.45);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+#easter-dialog.show{opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(0)}
 </style>
 </head>
 <body>
@@ -125,7 +135,7 @@ html,body{width:100%;height:100%;overflow:hidden;font-family:'PingFang SC','Micr
 
   <!-- 开始页 -->
   <div id="start-screen" class="screen">
-    <h1>交大的一天</h1>
+    <h1 id="start-title">交大的一天</h1>
     <div class="sub">北京交通大学 · 沉浸式校园体验<br>跟随向导，度过交大人的一天</div>
     <button class="btn-main" onclick="startGame()">开始体验</button>
     <button class="btn-sub" onclick="showIntro()">人物介绍</button>
@@ -197,8 +207,11 @@ html,body{width:100%;height:100%;overflow:hidden;font-family:'PingFang SC','Micr
       <div class="rstats" id="r-stats"></div>
       <div class="rtags" id="r-tags"></div>
       <button class="btn-main" onclick="restartGame()">再玩一次</button>
+      <button class="btn-sub" onclick="backToStart()">← 返回主页面</button>
     </div>
   </div>
+  <div id="creator-bubble"></div>
+  <div id="easter-dialog"></div>
 </div>
 
 <script>
@@ -468,6 +481,7 @@ $('dialog-box').addEventListener('click',advance);
 
 // ---- 流程控制 ----
 function startGame(){
+  $('easter-dialog').classList.remove('show');
   $('start-screen').classList.add('hidden');
   $('intro-screen').classList.add('hidden');
   $('result-screen').classList.add('hidden');
@@ -482,6 +496,8 @@ function showIntro(){
   $('intro-luhang').src=IMG['character_luhang']||IMG['char_luhang']||'';
 }
 function showCredits(){
+  $('creator-bubble').classList.remove('show');
+  $('easter-dialog').classList.remove('show');
   $('start-screen').classList.add('hidden');
   $('status-bar').classList.add('hidden');
   $('credits-screen').classList.remove('hidden');
@@ -489,6 +505,7 @@ function showCredits(){
   setBg('bg_start');
 }
 function hideCredits(){
+  $('creator-bubble').classList.remove('show');
   $('credits-screen').classList.add('hidden');
   $('status-bar').classList.remove('hidden');
   $('start-screen').classList.remove('hidden');
@@ -537,6 +554,49 @@ function restartGame(){
   resetGame();
   blackTransition(()=>enterScene0());
 }
+function backToStart(){
+  $('result-screen').classList.add('hidden');
+  $('easter-dialog').classList.remove('show');
+  $('creator-bubble').classList.remove('show');
+  resetGame();
+  setBg('bg_start');
+  $('start-screen').classList.remove('hidden');
+}
+
+// ============ 彩蛋 ============
+let easterKey='',easterCount=0,easterTimer=null,bubbleTimer=null,dialogTimer=null;
+function tapCounter(key,limit,fn){
+  if(easterKey!==key){easterKey=key;easterCount=0;}
+  clearTimeout(easterTimer);
+  easterCount++;
+  easterTimer=setTimeout(()=>{easterCount=0;easterKey='';},2200);
+  if(easterCount>=limit){easterCount=0;clearTimeout(easterTimer);fn();}
+}
+function showCreatorBubble(text){
+  const b=$('creator-bubble'),img=$('credits-img');
+  if(!b||!img)return;
+  b.textContent=text;
+  const ar=img.getBoundingClientRect(),gr=$('game-container').getBoundingClientRect();
+  b.style.left=Math.min(gr.width-200,Math.max(8,ar.right+8))+'px';
+  b.style.top=Math.max(70,ar.top+8)+'px';
+  b.classList.add('show');
+  clearTimeout(bubbleTimer);bubbleTimer=setTimeout(()=>b.classList.remove('show'),3200);
+}
+function showEasterDialog(text){
+  const d=$('easter-dialog');
+  if(!d)return;
+  d.textContent=text;d.classList.add('show');
+  clearTimeout(dialogTimer);dialogTimer=setTimeout(()=>d.classList.remove('show'),3200);
+}
+$('credits-img').addEventListener('click',function(){
+  this.classList.remove('creator-tap');void this.offsetWidth;this.classList.add('creator-tap');
+  tapCounter('creator',10,()=>showCreatorBubble('你盯着我看这么久干嘛？'));
+});
+$('start-title').addEventListener('click',function(){
+  this.classList.remove('tap');void this.offsetWidth;this.classList.add('tap');
+  tapCounter('title',7,()=>showEasterDialog('你点我干嘛，我又不是按钮。'));
+});
+$('easter-dialog').addEventListener('click',function(){this.classList.remove('show');});
 
 // 初始化
 resetGame();
